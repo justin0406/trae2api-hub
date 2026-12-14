@@ -94,6 +94,8 @@ docker run -d --name trae2api-hub --restart unless-stopped \
 
 健康检查：`GET /ping`（永远 200、不需 Key、不查账号池）。
 
+服务器侧参考部署（aliyun-hk，`127.0.0.1:8791`，由 Caddy 反代 `trae.343177.xyz`）见 `deploy/compose.yml`：`accounts/` 与 `usage/` 归属 UID 10001，口令放 `secrets.env`（0600，不进仓库）。
+
 ---
 
 ## 接口一览
@@ -199,7 +201,8 @@ print(resp.choices[0].message.content)
 | 变量 | 默认 | 作用 |
 |---|---|---|
 | `HOST` / `PORT` | `127.0.0.1` / `8791` | 监听地址与端口 |
-| `API_KEY` | 空 | `/v1/*` 的 Bearer Key（也可在面板/`--api-key` 设置；`--lan` 未设时自动生成随机 Key） |
+| `API_KEY` / `TRAE_API_KEY` | 空 | `/v1/*` 的 Bearer Key（也可在面板/`--api-key` 设置；`--lan` 未设时自动生成随机 Key） |
+| `TRAE_PANEL_PASSWORD` | 空 | 启动时对齐面板口令（与 `--panel-password` 同义，已一致则不重写哈希）；不设时默认 `admin` 或沿用 `settings.json` |
 | `ACCOUNTS_DIR` | `./accounts` | 账号凭证与 `settings.json` 目录（`--accounts-dir` 同义） |
 | `TRAE_PROXY_USAGE_DIR` | `./usage` | 用量流水、任务状态、签到计划目录（`--usage-dir` 同义） |
 | `TRAE_MAX_PAYLOAD_BYTES` | 50 MiB | JSON 请求体上限（按编码后字节数） |

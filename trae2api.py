@@ -13117,6 +13117,7 @@ def main():
                          "an api key)")
     ap.add_argument("--api-key",
                     default=os.environ.get("API_KEY")
+                    or os.environ.get("TRAE_API_KEY")
                     or os.environ.get("TRAE_PROXY_KEY") or None,
                     help="require this bearer token on /v1/* (optional)")
     ap.add_argument("--system-prompt", default=DEFAULT_SYSTEM_PROMPT,
@@ -13129,9 +13130,11 @@ def main():
                     default=os.environ.get("ACCOUNTS_DIR") or None,
                     help="where the per-account credential files live "
                          "(default: ./accounts)")
-    ap.add_argument("--panel-password", default=None,
+    ap.add_argument("--panel-password",
+                    default=os.environ.get("TRAE_PANEL_PASSWORD")
+                    or os.environ.get("PANEL_PASSWORD") or None,
                     help="set the web panel password on startup (default: "
-                         "admin)")
+                         "admin; TRAE_PANEL_PASSWORD is also accepted)")
     args = ap.parse_args()
 
     if args.lan and args.host == "127.0.0.1":
@@ -13194,8 +13197,13 @@ def main():
         API_KEY = saved_key
         API_KEY_FILE_SET = True
     if args.panel_password:
-        trae_settings.set_panel_password(ACCOUNTS_DIR, args.panel_password)
-        log("panel      : password set from --panel-password")
+        if not trae_settings.verify_panel_password(ACCOUNTS_DIR,
+                                                   args.panel_password):
+            trae_settings.set_panel_password(ACCOUNTS_DIR, args.panel_password)
+            log("panel      : password set from --panel-password / "
+                "TRAE_PANEL_PASSWORD")
+        else:
+            log("panel      : password already matches the configured value")
     elif trae_settings.panel_password_is_default(ACCOUNTS_DIR):
         log("panel      : password is still the default 'admin' - change it "
             "in the panel")

@@ -1,0 +1,51 @@
+# trae2api-hk 服务器侧部署（aliyun-hk，127.0.0.1:8791）
+#
+# 目录：/root/trae2api/
+#   compose.yml     ← 本文件
+#   secrets.env     ← 运行口令（0600，不进仓库）
+#   accounts/       ← 面板设置 / 账号凭据（属主 10001:10001）
+#   usage/          ← 用量流水 / 签到计划 / 任务状态（属主 10001:10001）
+#
+# 用法：
+#   docker compose pull && docker compose up -d
+#   docker compose logs -f --tail 50
+services:
+  trae2api:
+    image: ghcr.io/justin0406/trae2api-hub:latest
+    container_name: trae2api-hub
+    restart: unless-stopped
+    user: "10001:10001"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      # 只绑环回，公网入口交给 Caddy（trae.343177.xyz）
+      - "127.0.0.1:8791:8791"
+    environment:
+      HOST: 0.0.0.0
+      PORT: "8791"
+      TZ: Asia/Shanghai
+      PYTHONUNBUFFERED: "1"
+    env_file:
+      - ./secrets.env
+    volumes:
+      # 不挂 :ro —— 面板保存设置、写账号凭据/用量都要回写
+      - ./accounts:/app/accounts
+      - ./usage:/app/usage
+    healthcheck:
+      # /ping 不需要 API Key、不查账号池；跟随容器内 PORT
+      test:
+        - CMD
+        - python
+        - -c
+        - import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:%s/ping' % os.environ.get('PORT','8791'), timeout=4)
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
