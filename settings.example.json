@@ -1,0 +1,48 @@
+{
+  "features": {
+    "loop_guard": true,
+    "auto_continue": {
+      "enabled": true,
+      "max_continues": 3,
+      "text_threshold": 200,
+      "similarity_threshold": 0.5
+    },
+    "auto_model": {
+      "enabled": true,
+      "simple": "deepseek-v4.1-flash",
+      "complex": "Doubao-Seed-2.1-Pro",
+      "long_chars": 12000
+    },
+    "account_pacing": {
+      "min_interval_ms": 400,
+      "jitter_ms": 120
+    },
+    "random_checkin": {
+      "enabled": false,
+      "window_start": "06:00",
+      "window_minutes": 900,
+      "min_gap_minutes": 10
+    }
+  },
+  "alerts": {
+    "webhook_url": "",
+    "webhook_kind": "json",
+    "dedup_seconds": 1800,
+    "on_risk": true,
+    "on_quota": true,
+    "on_disable": true
+  },
+  "auto_degrade": {
+    "enabled": false,
+    "fallback_model": "",
+    "fallback_realm": "",
+    "on_quota": true,
+    "on_upgrade": true,
+    "warn_below": 10
+  },
+  "proxy": "",
+  "proxies": {
+    "cn": "socks5://user:pass@127.0.0.1:1080",
+    "intl": "http://127.0.0.1:7890"
+  }
+}

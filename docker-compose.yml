@@ -1,0 +1,33 @@
+services:
+  trae2api-hub:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: trae2api-hub:latest
+    container_name: trae2api-hub
+    restart: unless-stopped
+    ports:
+      - "8791:8791"
+    environment:
+      # HOST/PORT 真实生效： argparse 读环境变量，与容器内 HEALTHCHECK 同语义
+      - HOST=0.0.0.0
+      - PORT=8791
+      # 留空：容器以 --lan 启动，首次自动生成随机 Key 写入 accounts/settings.json
+      # 并打印在日志（docker compose logs trae2api-hub | grep -i "api key"）
+      # - API_KEY=your_api_key_here
+      - TZ=Asia/Shanghai
+      - TRAE_SOLO_MAX_IMAGE_BYTES=${TRAE_SOLO_MAX_IMAGE_BYTES:-5242880}
+      - TRAE_SOLO_MAX_TOTAL_IMAGE_BYTES=${TRAE_SOLO_MAX_TOTAL_IMAGE_BYTES:-10485760}
+      # 可选：Webhook 告警（json / feishu / wecom），也可在面板设置里填写
+      # - TRAE_ALERT_WEBHOOK_URL=
+      # - TRAE_ALERT_WEBHOOK_KIND=json
+    volumes:
+      # 持久化挂载账号凭证与用量流水（NAS / 长期部署建议改成绝对路径）
+      - ./accounts:/app/accounts
+      - ./usage:/app/usage
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:%s/ping' % os.environ.get('PORT','8791'), timeout=3)"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
