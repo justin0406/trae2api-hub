@@ -7,6 +7,7 @@
   · 9074 设备代际 · settings.features/alerts 读写
 """
 
+import datetime
 import json
 import os
 import random
@@ -833,14 +834,17 @@ class CheckinPlanTests(unittest.TestCase):
 
         schedule = {"enabled": True, "window_start": "00:00",
                     "window_minutes": 1440, "min_gap_minutes": 0}
-        plan = trae_checkin_plan.build_plan(["u1", "u2"],
-                                            now=time.mktime((2026, 12, 15, 0, 0, 1, 0, 0, -1)),
-                                            window_start="00:00",
-                                            window_minutes=1440,
-                                            min_gap_minutes=0,
-                                            rng=random.Random(4))
+        beijing = datetime.timezone(datetime.timedelta(hours=8))
+        plan = trae_checkin_plan.build_plan(
+            ["u1", "u2"],
+            now=datetime.datetime(2026, 12, 15, 0, 0, 1,
+                                  tzinfo=beijing).timestamp(),
+            window_start="00:00", window_minutes=1440, min_gap_minutes=0,
+            rng=random.Random(4))
         trae_checkin_plan.save_plan(self.tmp.name, plan)
-        due_now = time.mktime((2026, 12, 15, 23, 0, 0, 0, 0, -1))
+        # 与服务器本地时区无关：用北京时间同一天 23:00，确保所有条目都已到点
+        due_now = datetime.datetime(2026, 12, 15, 23, 0, 0,
+                                    tzinfo=beijing).timestamp()
         first = trae_checkin_plan.run_due(pool, self.tmp.name, schedule,
                                           claim_fn=claim, now=due_now,
                                           retry_gap_seconds=600)
