@@ -3,9 +3,9 @@
 # Trae2API-Hub —— Trae 双区（国内版 CN / 国际版 INTL）OpenAI 兼容网关
 #
 # 零 pip 依赖：协议、SSE 解析、SOCKS5 隧道、AES 凭证解密全部为 Python 标准库实现。
-# 镜像内也带自检脚本，便于容器内排障：
-#   docker run --rm trae2api-hub:latest python tests/_test_trae.py
+# 镜像内带诊断脚本，便于容器内排障：
 #   docker run --rm trae2api-hub:latest python _diag_gateway.py --help
+# 全量离线测试在源码目录运行：python3 tests/run_all.py
 # ===========================================================================
 FROM python:3.11-slim
 
