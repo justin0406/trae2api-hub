@@ -20,13 +20,18 @@ WORK = "solo_work_lite"
 ENDPOINT = "https://trae-api-cn.mchost.guru/api/agent/v3/llm_utils_chat"
 SEED = "Doubao-Seed-Code"
 QWEN = "qwen3.8-flash"
+DS1214 = "deepseek-v4.1-flash-1214"
 # Fixed expectations, not computed from the production resolver or alias table.
 CASES = (
     (SEED, SEED), ("Seed-Code", SEED), ("seedcode", SEED),
     ("Seed-Code-solo", SEED), ("Doubao-Seed-Code-solo", SEED),
     (QWEN, QWEN), ("Qwen3.8-Flash", QWEN), ("qwen3-8-flash", QWEN),
     ("Qwen3.8-Flash-solo", QWEN), ("qwen3.8-flash-solo", QWEN),
+    (DS1214, DS1214), ("DeepSeek-V4.1-Flash-1214", DS1214),
+    ("deepseek-v4.1-flash-1214-solo", DS1214),
 )
+# 这些模型在 SOLO 接口上不能带 config_name（带了上游回 4001）。
+NO_CONFIG_MODELS = {DS1214}
 MESSAGES = [{"role": "user", "content": "hi"}]
 USAGE = {"prompt_tokens": 3, "completion_tokens": 2, "total_tokens": 5}
 ACCOUNT = SimpleNamespace(realm="cn", uid="fixture-uid", token="fixture-token",
@@ -78,24 +83,28 @@ class _TransportFixture:
         self.assertEqual(req.full_url, ENDPOINT)
         self.assertEqual(req.get_method(), "POST")
         body = json.loads(req.data)
-        self.assertEqual((body["function"], body["model"], body["config_name"]),
-                         (function, key, key))
+        self.assertEqual((body["function"], body["model"]), (function, key))
+        if key in NO_CONFIG_MODELS:
+            self.assertNotIn("config_name", body)
+        else:
+            self.assertEqual(body["config_name"], key)
         self.assertTrue(body["stream"])
         self.assertTrue(wait_closed(self.responses[-1]))
 
 
 class SoloTransport(_TransportFixture, unittest.TestCase):
     def test_catalog_groups_and_all_work_models(self):
-        self.assertEqual(P.SOLO_AGENT_ONLY, {SEED, QWEN})
+        self.assertEqual(P.SOLO_AGENT_ONLY, {SEED, QWEN, DS1214})
         canonical = set(P.SOLO_MODEL_ALIASES.values())
         cn_agent_keys = {m["key"] for m in P.trae_catalog.all_models("cn")
                          if "solo_agent" in m.get("groups", ())}
-        self.assertEqual(len(canonical), 20)
+        self.assertEqual(len(canonical), 21)
         self.assertEqual(canonical, cn_agent_keys)
         for key in canonical:
             with self.subTest(key=key):
                 self.assertIn(key, P.SOLO_AGENT_MODELS)
-                self.assertEqual(P.solo_function_for(key), AGENT if key in {SEED, QWEN} else WORK)
+                self.assertEqual(P.solo_function_for(key),
+                                 AGENT if key in {SEED, QWEN, DS1214} else WORK)
         for alias, key in CASES:
             with self.subTest(alias=alias):
                 self.assertEqual(P._solo_agent_only_key(alias), key)
@@ -104,15 +113,16 @@ class SoloTransport(_TransportFixture, unittest.TestCase):
                 self.assertIsNone(P._solo_agent_only_key(alias))
 
     def test_real_request_and_successful_sse_parse(self):
-        for alias, key in (*CASES, ("GLM-5.3", "glm-5.3"), ("glm-5.3-solo", "glm-5.3")):
+        extra = ("GLM-5.3", "glm-5.3"), ("glm-5.3-solo", "glm-5.3")
+        for alias, key in (*CASES, *extra):
             with self.subTest(alias=alias):
                 result = P.trae_solo_chat(ACCOUNT, {"model": alias, "messages": MESSAGES})
-                self.assert_request(key, AGENT if key in {SEED, QWEN} else WORK)
+                self.assert_request(key, AGENT if key in {SEED, QWEN, DS1214} else WORK)
                 self.assertEqual(result["model"], key)
                 self.assertEqual(result["content"], "fixture reply")
                 self.assertEqual(result["finish_reason"], "stop")
                 self.assertEqual(result["usage"], USAGE)
-        self.assertEqual(len(self.requests), len(CASES) + 2)
+        self.assertEqual(len(self.requests), len(CASES) + len(extra))
 
     def test_business_error_closes_response_and_is_reported(self):
         self.frames = b'data:{"code":4001,"message":"fixture error"}\n'

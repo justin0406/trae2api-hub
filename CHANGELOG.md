@@ -1,3 +1,18 @@
+## [Unreleased] - 2026-12-18
+
+### 新增模型
+
+- 接入 `deepseek-v4.1-flash-1214`（显示名 `DeepSeek-V4.1-Flash-1214`，来源：上游 issue #35
+  「只走 SOLO，且该模型不能带 config_name」）：
+  - `trae_catalog_cn.json` 增加条目（`groups: ["solo_agent"]`、1M 上下文、`max_tokens 64000`、
+    思考档位 `light/high/extra_high` 默认 `high`、倍率 0.06），`/v1/models` 从 20 条变 21 条。
+  - `SOLO_MODEL_ALIASES` / `SOLO_AGENT_MODELS` / `SOLO_AGENT_ONLY` 收录该模型，
+    `solo_function_for()` 返回 `solo_agent_remote`。
+  - 新增 `SOLO_NO_CONFIG_NAME = {"deepseek-v4.1-flash-1214"}`，`_solo_body()` 仅对该模型
+    不再下发 `config_name`；其余模型行为不变。
+  - 测试同步：`tests/test_issue_solo_groups.py`（SOLO 模型 20→21，断言 1214 三写法走
+    `solo_agent_remote` 且请求体无 `config_name`）、`tests/_test_trae.py`（cn 快照 20→21）。
+
 ## [2.0.0] - 2026-12-15
 
 ### 全新工程基线

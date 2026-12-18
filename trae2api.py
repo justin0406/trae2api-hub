@@ -102,6 +102,7 @@ SOLO_MODEL_ALIASES = {
     "DeepSeek-V4-Flash": "DeepSeek-V4-Flash-Official",
     "DeepSeek-V4-Pro": "DeepSeek-V4-Pro-Official",
     "DeepSeek-V4.1-Flash": "deepseek-v4.1-flash",
+    "DeepSeek-V4.1-Flash-1214": "deepseek-v4.1-flash-1214",
     "GLM-5.2": "glm-5.2", "GLM-5.3": "glm-5.3",
     "GLM-5.3-Flash": "glm-5.3-flash", "GLM-5.3-FlashX": "glm-5.3-flashx",
     "Kimi-K2.8-Preview": "kimi-k2.8-preview", "Kimi-K3": "kimi-k3",
@@ -115,7 +116,8 @@ SOLO_MODEL_ALIASES = {
 }
 SOLO_AGENT_MODELS = {
     "Doubao-Seed-Code", "DeepSeek-V4-Flash-Official", "DeepSeek-V4-Pro-Official",
-    "deepseek-v4.1-flash", "glm-5.2", "glm-5.3", "glm-5.3-flash", "glm-5.3-flashx",
+    "deepseek-v4.1-flash", "deepseek-v4.1-flash-1214",
+    "glm-5.2", "glm-5.3", "glm-5.3-flash", "glm-5.3-flashx",
     "kimi-k2.8-preview", "kimi-k3", "mimo-v2.6-flash", "mimo-v2.6-pro",
     "minimax-m3", "qwen-3.7-plus", "qwen3.8-flash", "qwen3.8-max",
     "Doubao-Seed-2.1-Pro", "Doubao-Seed-2.1-Turbo", "Doubao-Seed-Evolving",
@@ -131,7 +133,12 @@ SOLO_AGENT_MODELS = {
 #   GET /api/remote/v1/models?functions=solo_agent_remote,solo_work_remote,solo_design_remote
 # 实测（2026-11-20）：Seed-Code 在 solo_agent_lite / solo_agent_remote 都能跑，
 # qwen3.8-flash 只有 solo_agent_remote 能跑，所以统一用 remote。
-SOLO_AGENT_ONLY = {"Doubao-Seed-Code", "qwen3.8-flash"}
+# 2026-12-16 追加 deepseek-v4.1-flash-1214：上游只把它下在 solo_agent 组，按组发 remote。
+SOLO_AGENT_ONLY = {"Doubao-Seed-Code", "qwen3.8-flash", "deepseek-v4.1-flash-1214"}
+
+# 这些模型在 SOLO 接口上不能带 config_name（带了上游回 4001 "the param is invalid"）。
+# 2026-12-16 实测：deepseek-v4.1-flash-1214 带 config_name 立即 4001，去掉即 200。
+SOLO_NO_CONFIG_NAME = {"deepseek-v4.1-flash-1214"}
 
 
 def _solo_agent_only_key(model):
@@ -6298,10 +6305,11 @@ def _solo_body(payload, model):
         "messages": messages,
         "function": solo_function_for(model),
         "stream": True,
-        "config_name": model,
         "model": model,
         "max_tokens": max_tokens,
     }
+    if model not in SOLO_NO_CONFIG_NAME:
+        body["config_name"] = model
     tools = _solo_tools(payload)
     if tools:
         body["tools"] = tools
